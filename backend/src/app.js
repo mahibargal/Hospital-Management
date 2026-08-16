@@ -47,8 +47,9 @@ app.use('/api', apiRoutes);
 
 if (process.env.SERVE_STATIC === 'true') {
   const staticDir = path.join(__dirname, '../public');
-  app.use(express.static(staticDir));
-  app.get('*', (req, res, next) => {
+  app.use(express.static(staticDir, { index: 'index.html' }));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path.startsWith('/ws')) {
       return next();
     }

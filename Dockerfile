@@ -27,4 +27,4 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD wget -qO- http://localhost:5000/api/health || exit 1
 
-CMD ["sh", "-c", "node src/database/migrate.js && if [ \"$RUN_SEED\" = \"true\" ]; then node src/database/seed.js; fi && node src/server.js"]
+CMD ["sh", "scripts/start-production.sh"]

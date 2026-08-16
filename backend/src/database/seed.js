@@ -217,7 +217,7 @@ async function seed() {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('Seed failed:', err.message);
-    process.exit(1);
+    throw err;
   } finally {
     client.release();
     await pool.end();

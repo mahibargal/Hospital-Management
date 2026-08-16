@@ -28,6 +28,21 @@ function phonesMatch(stored, provided) {
   return a.endsWith(b) || b.endsWith(a);
 }
 
+function validatePhoneFormat(phone) {
+  const normalized = normalizePhone(phone);
+  if (!normalized) return 'Mobile number is required';
+  if (normalized.length < 10) return 'Enter a valid 10-digit mobile number';
+  return null;
+}
+
+async function findPatientByPhone(hospitalId, phone) {
+  const result = await query(
+    'SELECT phone FROM patients WHERE hospital_id = $1 AND phone IS NOT NULL',
+    [hospitalId]
+  );
+  return result.rows.find((row) => phonesMatch(row.phone, phone)) || null;
+}
+
 async function getProfilePhone(userId, role) {
   if (role === 'patient') {
     const r = await query('SELECT phone FROM patients WHERE user_id = $1', [userId]);
@@ -122,6 +137,15 @@ exports.register = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Registration allowed for patients only' });
   }
 
+  if (!email?.trim()) {
+    return res.status(400).json({ success: false, message: 'Email is required' });
+  }
+
+  const phoneError = validatePhoneFormat(profile?.phone);
+  if (phoneError) {
+    return res.status(400).json({ success: false, message: phoneError });
+  }
+
   let resolvedHospitalId = hospitalId;
   if (hospitalSlug) {
     const h = await query('SELECT id FROM hospitals WHERE slug = $1 AND is_active = true', [hospitalSlug]);
@@ -134,18 +158,24 @@ exports.register = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Hospital is required' });
   }
 
+  const normalizedEmail = email.trim().toLowerCase();
   const existing = await query(
-    'SELECT id FROM users WHERE email = $1 AND hospital_id = $2',
-    [email, resolvedHospitalId]
+    'SELECT id FROM users WHERE LOWER(email) = $1 AND hospital_id = $2',
+    [normalizedEmail, resolvedHospitalId]
   );
   if (existing.rows.length > 0) {
     return res.status(409).json({ success: false, message: 'Email already registered' });
   }
 
+  const existingPhone = await findPatientByPhone(resolvedHospitalId, profile.phone);
+  if (existingPhone) {
+    return res.status(409).json({ success: false, message: 'Mobile number already registered' });
+  }
+
   const passwordHash = await bcrypt.hash(password, 12);
   const userResult = await query(
     `INSERT INTO users (hospital_id, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id, email, role, hospital_id`,
-    [resolvedHospitalId, email, passwordHash, role]
+    [resolvedHospitalId, normalizedEmail, passwordHash, role]
   );
   const user = userResult.rows[0];
 
@@ -153,7 +183,7 @@ exports.register = asyncHandler(async (req, res) => {
     `INSERT INTO patients (user_id, hospital_id, first_name, last_name, age, gender, phone, address, blood_group, medical_history)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [user.id, resolvedHospitalId, profile.firstName, profile.lastName, profile.age, profile.gender,
-      profile.phone, profile.address, profile.bloodGroup, profile.medicalHistory]
+      profile.phone.trim(), profile.address, profile.bloodGroup, profile.medicalHistory]
   );
 
   const token = generateToken(user.id);

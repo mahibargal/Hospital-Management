@@ -6,6 +6,6 @@ node_modules
 *.md
 docs
 backend/test-*.pdf
-backend/scripts
+backend/scripts/verify-appointment-flow.js
 frontend/dist
 **/.DS_Store

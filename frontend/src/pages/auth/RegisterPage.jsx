@@ -4,6 +4,7 @@ import { Heart } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { miscAPI } from '../../services/api';
+import { validateMobileNumber } from '../../utils/phone';
 
 export default function RegisterPage() {
   const [hospitals, setHospitals] = useState([]);
@@ -29,6 +30,11 @@ export default function RegisterPage() {
     e.preventDefault();
     if (form.password !== form.confirmPassword) {
       toast.error('Passwords do not match');
+      return;
+    }
+    const phoneError = validateMobileNumber(form.phone);
+    if (phoneError) {
+      toast.error(phoneError);
       return;
     }
     setLoading(true);
@@ -87,7 +93,18 @@ export default function RegisterPage() {
             </div>
             <div>
               <label className="block text-sm font-medium mb-1.5">Phone</label>
-              <input name="phone" value={form.phone} onChange={handleChange} className="input-field" required />
+              <input
+                name="phone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                value={form.phone}
+                onChange={handleChange}
+                className="input-field"
+                placeholder="10-digit mobile number"
+                required
+                minLength={10}
+              />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1.5">Age</label>
