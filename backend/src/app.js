@@ -9,8 +9,14 @@ const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
+app.set('trust proxy', 1);
+
+const corsOrigin = process.env.CLIENT_URL
+  || process.env.RENDER_EXTERNAL_URL
+  || 'http://localhost:5173';
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: corsOrigin,
   credentials: true,
 }));
 app.use(express.json({ limit: '10mb' }));
@@ -39,9 +45,22 @@ if (process.env.USE_IN_MEMORY_DB === 'true') {
 app.use('/api/auth', authRoutes);
 app.use('/api', apiRoutes);
 
-app.use((req, res) => {
-  res.status(404).json({ success: false, message: 'Route not found' });
-});
+if (process.env.SERVE_STATIC === 'true') {
+  const staticDir = path.join(__dirname, '../public');
+  app.use(express.static(staticDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path.startsWith('/ws')) {
+      return next();
+    }
+    return res.sendFile(path.join(staticDir, 'index.html'), (err) => {
+      if (err) next(err);
+    });
+  });
+} else {
+  app.use((req, res) => {
+    res.status(404).json({ success: false, message: 'Route not found' });
+  });
+}
 
 app.use(errorHandler);
 

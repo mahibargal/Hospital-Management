@@ -168,15 +168,41 @@ See [docs/ER_DIAGRAM.md](docs/ER_DIAGRAM.md) for entity relationship diagram.
 
 ## Production Deployment
 
-**Recommended:** Use Docker Compose (see above).
+### Option A: Render (public URL from GitHub — recommended)
 
-Manual deployment:
+This repo includes a [Render Blueprint](https://render.com/docs/blueprint-spec) (`render.yaml`) that deploys PostgreSQL + the full app on one public URL.
+
+1. Push this repo to GitHub (if not already): `https://github.com/mahibargal/Hospital-Management`
+2. Sign up at [render.com](https://render.com) and connect your GitHub account
+3. **New → Blueprint** → select the `Hospital-Management` repo
+4. Click **Apply** — Render creates the database and web service (~5–10 min first build)
+5. Open the URL shown (e.g. `https://hospital-management-xxxx.onrender.com`)
+
+Demo login (after seed): `admin@city-care.com` / `Password@123`  
+City Care landing: `/city-care`
+
+**Notes:**
+- Free tier sleeps after ~15 min idle (first load may take ~30s)
+- Free PostgreSQL expires after 90 days on Render — upgrade for production
+- Uploaded files (logos) are ephemeral on free tier; use paid disk or S3 for production
+
+Set `RUN_SEED=false` in Render env vars after first deploy to avoid re-seeding on restarts.
+
+### Option B: Docker Compose (VPS / local server)
+
+```bash
+docker compose up --build -d
+```
+
+Open **http://your-server-ip** (port 80). Use a reverse proxy + Let's Encrypt for HTTPS.
+
+### Option C: Manual
+
 1. Set strong `JWT_SECRET` in production `.env`
-2. Configure PostgreSQL connection pooling
+2. Set `DATABASE_URL` or `DB_*` for PostgreSQL (SSL required on managed DBs)
 3. Build frontend: `cd frontend && npm run build`
-4. Serve static files via Nginx (see `frontend/nginx.conf`)
-5. Enable HTTPS and CORS for your domain
-6. Set up email/SMS for notifications (future)
+4. Copy `frontend/dist` to `backend/public` and set `SERVE_STATIC=true`
+5. Run `npm run migrate`, `npm run seed`, `npm start` in `backend/`
 
 ## License
 
