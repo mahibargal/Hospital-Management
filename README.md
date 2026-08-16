@@ -188,6 +188,16 @@ City Care landing: `/city-care`
 
 Set `RUN_SEED=false` in Render env vars after first deploy to avoid re-seeding on restarts.
 
+**Keep free tier awake (optional):** Render sleeps after ~15 min with no traffic. An in-app cron cannot prevent that — something **outside** Render must ping the server. This repo includes `.github/workflows/keep-render-alive.yml`, which hits `/api/health` every 10 minutes.
+
+1. GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**
+2. Name: `RENDER_APP_URL` — Value: `https://hospital-management-6gpv.onrender.com` (your Render URL, no trailing slash)
+3. Push the workflow file to `main` — GitHub Actions runs automatically
+
+Or use a free external monitor (e.g. [cron-job.org](https://cron-job.org), [UptimeRobot](https://uptimerobot.com)) to GET `https://your-app.onrender.com/api/health` every 5–10 minutes.
+
+For production, Render **Starter ($7/mo)** keeps the service always on without pinging.
+
 ### Option B: Docker Compose (VPS / local server)
 
 ```bash
