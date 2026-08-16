@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCare Hospital Platform — High Level Design</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --primary: #0ea5e9;
+      --primary-dark: #0369a1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --bg: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      margin: 0;
+      background: #fff;
+    }
+    .no-print {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .no-print button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 40px 32px 80px; }
+    .cover {
+      text-align: center;
+      padding: 60px 24px 48px;
+      border-bottom: 3px solid var(--primary);
+      margin-bottom: 48px;
+      page-break-after: always;
+    }
+    .cover h1 { font-size: 2.2rem; margin: 0 0 12px; color: var(--primary-dark); }
+    .cover .tagline { font-size: 1.15rem; color: var(--muted); max-width: 640px; margin: 0 auto 24px; }
+    .cover .meta { font-size: 0.9rem; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: var(--primary-dark);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin: 4px;
+    }
+    h2 {
+      font-size: 1.5rem;
+      color: var(--primary-dark);
+      margin: 48px 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border);
+      page-break-after: avoid;
+    }
+    h3 { font-size: 1.15rem; margin: 28px 0 12px; page-break-after: avoid; }
+    p { margin: 0 0 12px; }
+    ul { margin: 0 0 16px; padding-left: 1.25rem; }
+    li { margin-bottom: 6px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin: 16px 0 24px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th { background: var(--bg); font-weight: 600; }
+    .diagram {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0 28px;
+      overflow-x: auto;
+      page-break-inside: avoid;
+    }
+    .diagram .mermaid { display: flex; justify-content: center; }
+    .screen-mock {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+    .screen {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      page-break-inside: avoid;
+    }
+    .screen-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .screen-body { padding: 14px 16px; font-size: 0.85rem; color: var(--muted); }
+    .screen-body strong { color: var(--text); }
+    .flow-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .note {
+      background: #fef3c7;
+      border-left: 4px solid #f59e0b;
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+      font-size: 0.9rem;
+    }
+    .toc { background: var(--bg); padding: 20px 24px; border-radius: 12px; margin-bottom: 32px; }
+    .toc ol { margin: 0; padding-left: 1.25rem; }
+    .toc a { color: var(--primary-dark); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    @media print {
+      .no-print { display: none !important; }
+      .container { padding: 0 16px 40px; max-width: 100%; }
+      .cover { padding-top: 80px; }
+      h2 { page-break-before: auto; }
+      .diagram { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <span><strong>MediCare Platform HLD</strong> — Open this file in Chrome/Edge, then Print → Save as PDF</span>
+    <button onclick="window.print()">Save as PDF / Print</button>
+  </div>
+
+  <div class="container">
+    <section class="cover">
+      <p class="meta">High Level Design Document · Version 1.0</p>
+      <h1>MediCare Hospital Management Platform</h1>
+      <p class="tagline">
+        End-to-end digital healthcare for hospitals — online booking, live queue tracking,
+        reception workflows, doctor consultations, billing, and admin control.
+      </p>
+      <div>
+        <span class="badge">Multi-Hospital SaaS</span>
+        <span class="badge">Live Queue (WebSocket)</span>
+        <span class="badge">Patient Portal</span>
+        <span class="badge">Reception & Billing</span>
+        <span class="badge">Admin Branding</span>
+      </div>
+      <p class="meta" style="margin-top: 24px;">Prepared for hospital stakeholders · Confidential</p>
+    </section>
+
+    <nav class="toc">
+      <h3 style="margin-top: 0;">Contents</h3>
+      <ol>
+        <li><a href="#overview">Executive Overview</a></li>
+        <li><a href="#architecture">System Architecture</a></li>
+        <li><a href="#tenancy">Multi-Hospital (Tenant) Model</a></li>
+        <li><a href="#roles">Roles & Portals</a></li>
+        <li><a href="#booking">Patient Booking Flow</a></li>
+        <li><a href="#queue">Live Queue Flow (Patient · Doctor · Reception)</a></li>
+        <li><a href="#reception">Receptionist Workflow</a></li>
+        <li><a href="#doctor">Doctor Workflow</a></li>
+        <li><a href="#admin">Hospital Admin Workflow</a></li>
+        <li><a href="#status">Appointment Status Lifecycle</a></li>
+        <li><a href="#screens">Portal Screen Map</a></li>
+        <li><a href="#tech">Technology Stack</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="overview">1. Executive Overview</h2>
+    <p>
+      MediCare is a <strong>multi-tenant hospital management platform</strong>. Each hospital gets its own branded
+      landing page and secure portals for patients, doctors, receptionists, and administrators — all under a unique URL
+      such as <code>yoursite.com/city-care</code>.
+    </p>
+    <p><strong>Core value for hospitals:</strong></p>
+    <ul>
+      <li>Patients book appointments online and track live queue position from home</li>
+      <li>Receptionists manage walk-ins, call-next, and payment collection for their assigned doctor</li>
+      <li>Doctors run daily OPD queue, write prescriptions, and view analytics</li>
+      <li>Hospital admins configure branding, staff, departments, loyalty rules, and announcements</li>
+      <li>Platform super-admin onboard new hospitals across the network</li>
+    </ul>
+
+    <h2 id="architecture">2. System Architecture</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TB
+  subgraph Clients["User Browsers"]
+    LP[Landing Page]
+    PP[Patient Portal]
+    DP[Doctor Portal]
+    RP[Reception Portal]
+    AP[Admin Portal]
+  end
+
+  subgraph Frontend["React SPA · Port 5173"]
+    UI[Dashboard UI + Live Queue Widget]
+    WS_C[WebSocket Client]
+  end
+
+  subgraph Backend["Node.js API · Port 5000"]
+    API[REST API /api]
+    AUTH[JWT Authentication]
+    TENANT[Tenant Middleware]
+    QUEUE[Queue Service]
+    WSS[WebSocket Server /ws]
+  end
+
+  subgraph Data["Data Layer"]
+    PG[(PostgreSQL)]
+    UP[Uploads / PDFs]
+  end
+
+  LP --> UI
+  PP --> UI
+  DP --> UI
+  RP --> UI
+  AP --> UI
+  UI --> API
+  WS_C --> WSS
+  API --> AUTH
+  API --> TENANT
+  API --> QUEUE
+  QUEUE --> PG
+  API --> PG
+  WSS --> QUEUE
+  API --> UP
+      </pre>
+    </div>
+
+    <h2 id="tenancy">3. Multi-Hospital (Tenant) Model</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart LR
+  subgraph Platform
+    SA[Super Admin]
+    SA --> H1[Hospital: city-care]
+    SA --> H2[Hospital: metro-health]
+    SA --> H3[Hospital: ...]
+  end
+
+  subgraph Tenant["Each Hospital (isolated data)"]
+    AD[Hospital Admin]
+    DOC[Doctors]
+    REC[Receptionists]
+    PAT[Patients]
+    AD --> DOC
+    AD --> REC
+    DOC --> REC
+    PAT --> DOC
+  end
+
+  H1 --> Tenant
+      </pre>
+    </div>
+    <table>
+      <tr><th>Concept</th><th>How it works</th></tr>
+      <tr><td>Hospital URL</td><td><code>/{hospital-slug}/</code> e.g. <code>/city-care/patient</code></td></tr>
+      <tr><td>Data isolation</td><td>Every record tied to <code>hospital_id</code>; users cannot access other hospitals</td></tr>
+      <tr><td>Branding</td><td>Logo, colors, landing page content configured per hospital by admin</td></tr>
+      <tr><td>API tenant header</td><td><code>X-Hospital-Slug</code> sent automatically from browser URL</td></tr>
+    </table>
+
+    <h2 id="roles">4. Roles & Portals</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TB
+  subgraph Roles
+    P[Patient]
+    R[Receptionist]
+    D[Doctor]
+    HA[Hospital Admin]
+    SA[Super Admin]
+  end
+
+  P -->|books & tracks queue| D
+  R -->|assigned to one doctor| D
+  R -->|walk-in, billing, queue| D
+  HA -->|creates & manages| D
+  HA -->|creates & assigns| R
+  HA -->|branding & analytics| H[Hospital]
+  SA -->|creates hospitals| HA
+      </pre>
+    </div>
+    <table>
+      <tr><th>Role</th><th>Portal path</th><th>Primary responsibilities</th></tr>
+      <tr><td>Patient</td><td><code>/{slug}/patient</code></td><td>Register, book, live queue, prescriptions, bills, reviews</td></tr>
+      <tr><td>Receptionist</td><td><code>/{slug}/reception</code></td><td>Walk-in, add patient, live queue, call next, collect payment</td></tr>
+      <tr><td>Doctor</td><td><code>/{slug}/doctor</code></td><td>Queue management, prescriptions, schedule, time-off, analytics</td></tr>
+      <tr><td>Hospital Admin</td><td><code>/{slug}/admin</code></td><td>Staff, departments, settings, landing page, loyalty, announcements</td></tr>
+      <tr><td>Super Admin</td><td><code>/platform</code></td><td>Create hospitals and hospital admin accounts</td></tr>
+    </table>
+
+    <h2 id="booking">5. Patient Booking Flow</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  participant P as Patient
+  participant Web as Patient Portal
+  participant API as Backend API
+  participant DB as Database
+
+  P->>Web: Visit landing → Book Appointment
+  alt Not logged in
+    Web->>P: Login / Register (password or OTP)
+  end
+  P->>Web: Find Doctors → Select doctor
+  Web->>API: GET /doctors/:id/slots?date=
+  API->>DB: Check schedule, breaks, existing bookings
+  API-->>Web: Available time slots
+  P->>Web: Pick date + slot → Confirm
+  Web->>API: POST /appointments
+  API->>DB: Validate no same-doctor same-day duplicate
+  API->>DB: Assign queue number by slot order
+  API-->>Web: Appointment + Queue #
+  Web->>P: Redirect to Live Queue page
+      </pre>
+    </div>
+
+    <div class="screen-mock">
+      <div class="screen">
+        <div class="screen-header">Landing Page · /city-care</div>
+        <div class="screen-body"><strong>Book Appointment</strong> CTA → patient login with role tabs hidden. Hospital logo, doctors, testimonials, announcements.</div>
+      </div>
+      <div class="screen">
+        <div class="screen-header">Find Doctors · /patient/doctors</div>
+        <div class="screen-body">Browse specialists, ratings, fees. Filter by department. Tap doctor for detail page.</div>
+      </div>
+      <div class="screen">
+        <div class="screen-header">Book Slot · /patient/doctors/:id</div>
+        <div class="screen-body">Calendar date picker → available slots → confirm booking. Blocks overlapping times & same doctor same day.</div>
+      </div>
+    </div>
+
+    <h2 id="queue">6. Live Queue Flow (Patient · Doctor · Reception)</h2>
+    <p>
+      Queue numbers follow <strong>appointment time order</strong>. All three roles see the same doctor queue in real time
+      via WebSocket (with polling fallback).
+    </p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  A[Appointment Booked] --> B[Status: confirmed]
+  B --> C[Queue # assigned by slot time]
+  C --> D{Doctor or Reception calls next}
+  D --> E[Status: in_progress]
+  E --> F{Consultation done?}
+  F -->|Complete| G[Status: completed]
+  F -->|Skip| H[Status: skipped]
+  G --> I[Invoice auto-created]
+  I --> J[Reception collects payment]
+  G --> K[Doctor writes prescription PDF]
+  G --> L[Patient submits review → Landing page]
+
+  D -->|Pause| P[Queue paused by doctor]
+  B -->|Cancel| X[Status: cancelled]
+      </pre>
+    </div>
+
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  participant P as Patient
+  participant R as Receptionist
+  participant D as Doctor
+  participant WS as WebSocket
+
+  Note over P,D: All see same queue for assigned doctor + date
+
+  P->>P: Live Queue widget shows #, wait time, when to reach
+  R->>R: Live Queue table — Call Next / Complete / Skip
+  D->>D: Doctor queue dashboard — same actions
+
+  R->>WS: POST call-next
+  WS-->>P: Queue position updated live
+  WS-->>D: Current patient updated
+  WS-->>R: Queue list refreshed
+
+  D->>WS: POST complete
+  Note over R: Invoice pending — Collect Payment
+      </pre>
+    </div>
+
+    <div class="screen-mock">
+      <div class="screen">
+        <div class="screen-header">Patient Live Queue · /patient/queue</div>
+        <div class="screen-body"><strong>Your Queue #</strong>, current serving, estimated wait, suggested reach time, progress bar. Real-time updates.</div>
+      </div>
+      <div class="screen">
+        <div class="screen-header">Reception Live Queue · /reception/queue</div>
+        <div class="screen-body">Assigned doctor banner. Patient list table. Call Next, Complete, Skip, Collect Payment.</div>
+      </div>
+      <div class="screen">
+        <div class="screen-header">Doctor Live Queue · /doctor/queue</div>
+        <div class="screen-body">Same queue view. Pause/Resume. Prescription form for current patient. Complete consultation.</div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Receptionist scope:</strong> Each receptionist is linked to <strong>one doctor</strong> (e.g. Priya Sharma → Dr. John Smith).
+      They manage that doctor's queue only — not the entire hospital queue.
+    </div>
+
+    <h2 id="reception">7. Receptionist Workflow</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart LR
+  subgraph Reception["Reception Portal"]
+    W[Walk-in Register]
+    A[Add New Patient]
+    Q[Live Queue]
+    B[Billing / Payments]
+    S[Search Patients]
+  end
+
+  W --> Q
+  A --> Q
+  Q --> B
+  S --> B
+
+  W -->|Emergency| Q
+  Q -->|Call Next| IP[in_progress]
+  IP -->|Complete| INV[Invoice created]
+  INV --> B
+      </pre>
+    </div>
+    <table>
+      <tr><th>Task</th><th>Screen</th><th>Outcome</th></tr>
+      <tr><td>Walk-in (normal)</td><td>/reception/walk-in</td><td>Patient registered in queue for today</td></tr>
+      <tr><td>Emergency walk-in</td><td>/reception/walk-in</td><td>Prioritized at front of queue (today only)</td></tr>
+      <tr><td>Register new patient</td><td>/reception/add-patient</td><td>Creates patient account + optional same-day appointment</td></tr>
+      <tr><td>Manage queue</td><td>/reception/queue</td><td>Call next, complete, skip — mirrors doctor queue</td></tr>
+      <tr><td>Collect payment</td><td>/reception/billing</td><td>Mark invoice paid after consultation</td></tr>
+    </table>
+
+    <h2 id="doctor">8. Doctor Workflow</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  START[Doctor logs in] --> DASH[Dashboard — today's stats]
+  DASH --> QUEUE[Live Queue]
+  QUEUE --> CALL[Call Next Patient]
+  CALL --> CONSULT[Consultation in progress]
+  CONSULT --> RX[Write Prescription PDF]
+  CONSULT --> DONE[Complete → Invoice]
+  DONE --> NEXT[Next patient]
+
+  DASH --> SCHED[Weekly Schedule]
+  DASH --> OFF[Time Off / Breaks]
+  DASH --> ANAL[Analytics]
+  DASH --> REC[Manage Receptionists]
+      </pre>
+    </div>
+    <p>
+      When an <strong>active receptionist</strong> is assigned, payment collection is handled at reception —
+      the doctor focuses on clinical work (queue + prescriptions).
+    </p>
+
+    <h2 id="admin">9. Hospital Admin Workflow</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TB
+  ADMIN[Hospital Admin Login] --> DASH[Dashboard Analytics]
+  ADMIN --> DOC[Doctors CRUD]
+  ADMIN --> REC[Receptionists — assign to doctor]
+  ADMIN --> PAT[Patients list]
+  ADMIN --> DEPT[Departments]
+  ADMIN --> SET[Settings & Branding]
+  SET --> LAND[Landing page preview]
+  SET --> LOGO[Logo / Cover upload]
+  ADMIN --> ANN[Announcements]
+  ADMIN --> LOY[Loyalty discount rules]
+  ADMIN --> AUD[Audit logs]
+      </pre>
+    </div>
+
+    <h2 id="status">10. Appointment Status Lifecycle</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+stateDiagram-v2
+  [*] --> scheduled: Patient books
+  scheduled --> confirmed: Queue assigned
+  confirmed --> waiting: In queue
+  waiting --> in_progress: Call next
+  confirmed --> in_progress: Call next
+  in_progress --> completed: Complete consultation
+  in_progress --> skipped: Skip patient
+  confirmed --> cancelled: Patient/Reception cancel
+  waiting --> cancelled: Cancel
+  completed --> [*]
+  cancelled --> [*]
+  skipped --> [*]
+      </pre>
+    </div>
+
+    <h2 id="screens">11. Portal Screen Map</h2>
+    <table>
+      <tr><th>Portal</th><th>Key URLs (replace city-care with your slug)</th></tr>
+      <tr><td>Public landing</td><td><code>/city-care</code></td></tr>
+      <tr><td>Patient login</td><td><code>/city-care/login?role=patient</code></td></tr>
+      <tr><td>Patient register</td><td><code>/city-care/register</code></td></tr>
+      <tr><td>Patient dashboard</td><td><code>/city-care/patient</code></td></tr>
+      <tr><td>Book / find doctors</td><td><code>/city-care/patient/doctors</code></td></tr>
+      <tr><td>Live queue</td><td><code>/city-care/patient/queue</code></td></tr>
+      <tr><td>Reception dashboard</td><td><code>/city-care/reception</code></td></tr>
+      <tr><td>Reception queue</td><td><code>/city-care/reception/queue</code></td></tr>
+      <tr><td>Doctor dashboard</td><td><code>/city-care/doctor</code></td></tr>
+      <tr><td>Doctor queue</td><td><code>/city-care/doctor/queue</code></td></tr>
+      <tr><td>Admin dashboard</td><td><code>/city-care/admin</code></td></tr>
+      <tr><td>Admin settings</td><td><code>/city-care/admin/settings</code></td></tr>
+    </table>
+
+    <h2 id="tech">12. Technology Stack</h2>
+    <table>
+      <tr><th>Layer</th><th>Technology</th></tr>
+      <tr><td>Frontend</td><td>React, React Router, Tailwind CSS, WebSocket client</td></tr>
+      <tr><td>Backend</td><td>Node.js, Express, JWT auth, WebSocket (ws)</td></tr>
+      <tr><td>Database</td><td>PostgreSQL (multi-tenant relational model)</td></tr>
+      <tr><td>Documents</td><td>Prescription PDF generation (PDFKit)</td></tr>
+      <tr><td>Notifications</td><td>In-app notifications + optional SMS OTP (Twilio/Msg91)</td></tr>
+      <tr><td>Real-time</td><td>WebSocket queue broadcasts + turn alerts</td></tr>
+    </table>
+
+    <h2>Demo Reference (City Care Hospital)</h2>
+    <table>
+      <tr><th>Role</th><th>Login</th></tr>
+      <tr><td>Hospital Admin</td><td><code>admin@city-care.com</code> / <code>Password@123</code></td></tr>
+      <tr><td>Doctor (John Smith)</td><td><code>dr.john@city-care.com</code> / <code>Password@123</code></td></tr>
+      <tr><td>Receptionist (Priya Sharma)</td><td><code>reception1@city-care.com</code> / <code>Password@123</code></td></tr>
+      <tr><td>Patient</td><td>Self-register at <code>/city-care/register</code> or OTP login</td></tr>
+    </table>
+
+    <p style="margin-top: 48px; text-align: center; color: var(--muted); font-size: 0.85rem;">
+      MediCare Hospital Management Platform · High Level Design · Generated for stakeholder review
+    </p>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'neutral',
+      flowchart: { curve: 'basis', padding: 16 },
+      sequence: { actorMargin: 40 },
+      securityLevel: 'loose',
+    });
+  </script>
+</body>
+</html>
